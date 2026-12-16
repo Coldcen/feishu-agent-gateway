@@ -1149,6 +1149,7 @@ function extractTerminalCapsuleLinks(text: string): Array<{ text: string; icon: 
     if (/registry\.npmjs|npmjs\.com|pypi\.org/.test(url.hostname)) return false;
     // A dashboard/doc/task link is worth a tap; anything else needs a recognisable resource path.
     if (/feishu\.cn|larksuite\.com|dataflow|ray|grafana|github\.com|gitlab/i.test(url.hostname)) return true;
+    if (/\/(docs?|wiki)\//i.test(url.pathname)) return true;
     return /\/(task|tasks|job|jobs|submission|submissions|dashboard|d)\//i.test(url.pathname);
   });
   return worthy.slice(0, 6);
