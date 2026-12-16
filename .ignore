@@ -1,0 +1,3 @@
+# Exclude node_modules & runtime state from IDE / ripgrep code search
+node_modules/
+.feishu-state/

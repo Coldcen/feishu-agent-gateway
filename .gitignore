@@ -1,0 +1,8 @@
+/node_modules/
+/dist/
+*.log
+.DS_Store
+
+# Runtime state written by the gateway (chat <-> session map, pending cards)
+.feishu-state/
+
