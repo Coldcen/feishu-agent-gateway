@@ -1,0 +1,87 @@
+name: CI
+
+# PR 上跑测试；合并进 main 后再跑一遍，然后发版到 release 分支（客户端据此提示更新）。
+#
+# 用到的默认 GITHUB_TOKEN 即可推送 release 分支，不需要额外配置 secret。
+# 需要在仓库 Settings → Actions → General → Workflow permissions 确认是
+# "Read and write permissions"（新仓库默认如此）；Workflow permissions 是只读的话，
+# release job 会推送失败。
+#
+# 可选仓库变量（Settings → Variables）：
+#   NODE_IMAGE  自定义 runner 用的 node 镜像，默认 node:22。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # --omit=optional：不装 Claude / Codex 平台程序（约 600 MB），测试用不到（见 scripts/environment.mjs）
+      - run: npm ci --omit=optional --no-audit --no-fund
+      # 编译一次，各测试脚本并行跑（scripts/test.mjs）；静态审计在下面的 audit job 并行跑
+      - run: SKIP_AUDIT=1 npm test
+        env:
+          CI: 'true'
+
+  # 发版脚本也会跑审计、有问题就拒绝发版；放在 PR 阶段提前拦住。只用 Node 内置模块，不需要 npm ci
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/audit.mjs
+
+  release:
+    needs: [test, audit]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        # 发版说明取被合并分支的最后一个提交，浅克隆可能取不到
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+          # 推送 release 分支要用这个 token；默认 checkout 会把 token 留在 .git/config 里，
+          # release 脚本自己建临时仓库推送，不依赖这次 checkout 的凭据
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Check main is still current
+        run: |
+          head="$(git ls-remote origin refs/heads/main | cut -f1)"
+          if [ -n "$head" ] && [ "$head" != "$GITHUB_SHA" ]; then
+            echo "main 已前进到 $head，跳过 ${GITHUB_SHA::7} 的发版"
+            exit 0
+          fi
+      - name: Install dependencies
+        run: npm ci --omit=optional --no-audit --no-fund
+      - name: Build & publish release
+        env:
+          # release.mjs 往这里推 release 分支；用 GITHUB_TOKEN（仓库 Settings → Actions → Workflow permissions 需为读写）
+          RELEASE_REMOTE_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+        run: node scripts/release.mjs
