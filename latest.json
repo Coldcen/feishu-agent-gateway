@@ -1,0 +1,14 @@
+{
+  "version": "0.13.0",
+  "commit": "2d10408",
+  "buildId": "0.13.0+2d10408",
+  "publishedAt": "2026-12-16T14:48:38.176Z",
+  "sha256": "8cb007d6decf5bf186f219ed31c9e18983485f1502e7f1ecc16bbec8c20dae39",
+  "tarball": "feishu-gateway.tar.gz",
+  "minNode": "22.0.0",
+  "lite": {
+    "tarball": "feishu-gateway.tar.gz",
+    "sha256": "8cb007d6decf5bf186f219ed31c9e18983485f1502e7f1ecc16bbec8c20dae39"
+  },
+  "notes": "fix: accept docs/wiki-path links as capsule-worthy"
+}
