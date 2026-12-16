@@ -3750,7 +3750,11 @@ await test('Cursor group-chat unauthenticated/expired login auto-opens browser, 
   cursorLoggedIn = true;
   loginProc.exitCode = 0;
   loginProc.emit('close', 0, null);
-  await new Promise((r) => setTimeout(r, 120));
+  // The resumed turn runs a real ACP round-trip (15ms in this fake); on a busy CI runner a fixed
+  // sleep is a coin flip. Wait for the outcome instead, up to a generous bound.
+  for (let waited = 0; waited < 3_000 && finalizedHistory.length < 2; waited += 20) {
+    await new Promise((r) => setTimeout(r, 20));
+  }
 
   assert.equal(rolledOver.length, 1, 'OutboundBridge rolled over a fresh card upon login completion');
   assert.equal(finalizedHistory.length, 2, 'auto-resumed turn completed automatically');

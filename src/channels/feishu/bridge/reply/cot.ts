@@ -1096,9 +1096,13 @@ function extractCapsuleLinks(text: string): Array<{ text: string; icon: string; 
   return items;
 }
 
-/** A capsule's icon by what the link points at: a doc, a task dashboard, or the open web. */
+/**
+ * A capsule's icon by what the link points at: a doc, a task dashboard, or the open web.
+ * A docs/wiki path reads as a doc even on a host the gateway does not know by name.
+ */
 function capsuleLinkIcon(url: string): string {
   if (/feishu\.cn|larksuite\.com/i.test(url)) return 'doc';
+  if (/\/(docs?|wiki)\//i.test(url)) return 'doc';
   if (/dataflow|ray|grafana|victoria|dashboard/i.test(url)) return 'task';
   return 'global_outlined';
 }
